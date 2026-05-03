@@ -1,0 +1,9 @@
+{
+  "name": "forfit",
+  "version": "1.0.0",
+  "description": "Forfitジム継続コミットメントアプリ",
+  "type": "module",
+  "dependencies": {
+    "stripe": "^14.0.0"
+  }
+}

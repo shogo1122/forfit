@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0D0D0D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forfit">
+<meta name="description" content="達成か、証明か、退会か。ジム継続コミットメントアプリ">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Forfit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0D0D0D;
+  --bg2: #161616;
+  --bg3: #1F1F1F;
+  --border: rgba(255,255,255,0.08);
+  --border2: rgba(255,255,255,0.15);
+  --text: #F0F0F0;
+  --text2: #888;
+  --text3: #555;
+  --accent: #C8F135;
+  --accent2: #9DC41A;
+  --accent-dark: #0D0D0D;
+  --red: #FF4444;
+  --red-bg: rgba(255,68,68,0.1);
+  --red-border: rgba(255,68,68,0.3);
+  --green: #C8F135;
+  --green-bg: rgba(200,241,53,0.08);
+  --amber: #FFB800;
+  --amber-bg: rgba(255,184,0,0.1);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --mono: 'Space Mono', monospace;
+  --sans: 'Noto Sans JP', sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--sans); }
+
+#app { height: 100%; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
+
+.screen { display: none; flex: 1; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+.screen.active { display: flex; }
+.screen-inner { padding: 0 16px 24px; flex: 1; }
+
+/* ── TOPBAR ── */
+.topbar { padding: 52px 16px 16px; display: flex; justify-content: space-between; align-items: flex-end; }
+.topbar h1 { font-family: var(--mono); font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.topbar .sub { font-size: 12px; color: var(--text2); }
+
+/* ── CARDS ── */
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+.card.danger { border-color: var(--red-border); background: var(--red-bg); }
+.card.warn { border-color: rgba(255,184,0,0.3); background: var(--amber-bg); }
+.card.success { border-color: rgba(200,241,53,0.2); background: var(--green-bg); }
+
+/* ── LABEL ── */
+.lbl { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 8px; font-family: var(--mono); }
+
+/* ── BUTTONS ── */
+.btn { width: 100%; padding: 16px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 700; font-family: var(--mono); cursor: pointer; border: none; transition: all 0.15s; letter-spacing: 0.05em; }
+.btn-accent { background: var(--accent); color: var(--accent-dark); }
+.btn-accent:active { transform: scale(0.98); background: var(--accent2); }
+.btn-ghost { background: transparent; color: var(--text2); border: 1px solid var(--border2); }
+.btn-ghost:active { background: var(--bg3); }
+.btn-danger { background: var(--red); color: white; }
+.btn-danger:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.3; pointer-events: none; }
+.btn-loading { opacity: 0.7; pointer-events: none; }
+
+/* ── FREQ GRID ── */
+.freq-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 6px; margin-bottom: 16px; }
+.fq { padding: 12px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-family: var(--mono); font-weight: 700; background: var(--bg3); color: var(--text2); cursor: pointer; text-align: center; transition: all 0.15s; }
+.fq.sel { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
+
+/* ── TAGS ── */
+.tag-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { padding: 6px 12px; border: 1px solid var(--border2); border-radius: 99px; font-size: 12px; cursor: pointer; color: var(--text2); background: var(--bg3); transition: all 0.15s; }
+.tag.sel { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); font-weight: 700; }
+
+/* ── WEEK GRID ── */
+.week-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 5px; margin: 10px 0; }
+.dc { aspect-ratio: 1; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; font-family: var(--mono); font-weight: 700; border: 1px solid var(--border); color: var(--text3); background: var(--bg3); }
+.dc.ok { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
+.dc.today { border-color: var(--accent); color: var(--accent); }
+
+/* ── PROGRESS ── */
+.prog-wrap { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin: 8px 0; }
+.prog-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.5s cubic-bezier(0.34,1.56,0.64,1); }
+
+/* ── CHECKIN ── */
+.ci-area { text-align: center; padding: 24px 0 16px; }
+.ci-ring { width: 110px; height: 110px; border-radius: 50%; border: 2px solid var(--border2); margin: 0 auto 14px; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s; position: relative; }
+.ci-ring:hover { border-color: var(--accent); }
+.ci-ring:active { transform: scale(0.96); }
+.ci-ring.done { border-color: var(--accent); background: var(--green-bg); }
+.ci-ring svg { width: 40px; height: 40px; }
+.ci-label { font-size: 15px; font-weight: 700; font-family: var(--mono); }
+.ci-sub { font-size: 12px; color: var(--text2); margin-top: 4px; }
+
+/* ── STATS ── */
+.stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+.stat { background: var(--bg3); border-radius: var(--radius-sm); padding: 12px; }
+.stat .n { font-size: 22px; font-weight: 700; font-family: var(--mono); color: var(--accent); }
+.stat .l { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* ── COUNTDOWN ── */
+.countdown { font-family: var(--mono); font-size: 36px; font-weight: 700; color: var(--red); text-align: center; padding: 12px 0; letter-spacing: 2px; }
+
+/* ── UPLOAD ── */
+.upload-area { border: 1px dashed var(--red-border); border-radius: var(--radius-sm); padding: 28px; text-align: center; cursor: pointer; background: var(--red-bg); margin: 8px 0; transition: all 0.2s; }
+.upload-area:active { transform: scale(0.99); }
+.upload-area.done { border-color: rgba(200,241,53,0.3); background: var(--green-bg); }
+.upload-area p { font-size: 13px; color: var(--red); margin-top: 8px; }
+.upload-area.done p { color: var(--accent); }
+
+/* ── FEED ── */
+.feed-item { display: flex; gap: 10px; padding: 14px 0; border-bottom: 1px solid var(--border); }
+.feed-item:last-child { border-bottom: none; }
+.avatar { width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; font-family: var(--mono); flex-shrink: 0; }
+.feed-name { font-size: 13px; font-weight: 700; }
+.feed-text { font-size: 12px; color: var(--text2); margin-top: 3px; line-height: 1.5; }
+.feed-org { font-size: 12px; color: var(--accent); margin-top: 4px; font-family: var(--mono); }
+.feed-time { font-size: 10px; color: var(--text3); margin-top: 4px; font-family: var(--mono); }
+
+/* ── BADGES ── */
+.badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 99px; font-family: var(--mono); font-weight: 700; margin-left: 6px; }
+.b-ok { background: var(--green-bg); color: var(--accent); border: 1px solid rgba(200,241,53,0.2); }
+.b-warn { background: var(--amber-bg); color: var(--amber); border: 1px solid rgba(255,184,0,0.2); }
+.b-dead { background: var(--red-bg); color: var(--red); border: 1px solid var(--red-border); }
+
+/* ── HISTORY ── */
+.hist-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.hist-item:last-child { border-bottom: none; }
+
+/* ── NAV ── */
+.nav { display: flex; background: var(--bg2); border-top: 1px solid var(--border); padding-bottom: env(safe-area-inset-bottom, 0); flex-shrink: 0; }
+.nb { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 0; background: none; border: none; cursor: pointer; color: var(--text3); font-size: 10px; font-family: var(--mono); transition: color 0.15s; }
+.nb svg { width: 20px; height: 20px; }
+.nb.active { color: var(--accent); }
+
+/* ── TOAST ── */
+.toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: 99px; font-size: 13px; font-family: var(--mono); font-weight: 700; opacity: 0; transition: opacity 0.25s; pointer-events: none; white-space: nowrap; z-index: 999; }
+.toast.show { opacity: 1; }
+
+/* ── SETUP SPECIFIC ── */
+.setup-hero { padding: 48px 16px 24px; text-align: center; }
+.setup-hero .logo { width: 64px; height: 64px; border-radius: 18px; background: var(--accent); margin: 0 auto 16px; display: flex; align-items: center; justify-content: center; }
+.setup-hero h1 { font-family: var(--mono); font-size: 28px; font-weight: 700; letter-spacing: -1px; }
+.setup-hero p { font-size: 13px; color: var(--text2); margin-top: 6px; }
+
+/* ── REJOIN BANNER ── */
+.rejoin-banner { background: var(--amber-bg); border: 1px solid rgba(255,184,0,0.3); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+.rejoin-banner .title { font-size: 13px; font-weight: 700; color: var(--amber); font-family: var(--mono); }
+.rejoin-banner .body { font-size: 12px; color: rgba(255,184,0,0.7); margin-top: 4px; line-height: 1.6; }
+
+/* ── RULE BOX ── */
+.rule-box { background: var(--bg3); border-radius: var(--radius-sm); padding: 14px; margin-top: 10px; }
+.rule-item { display: flex; gap: 10px; padding: 6px 0; font-size: 12px; color: var(--text2); line-height: 1.5; }
+.rule-num { font-family: var(--mono); font-size: 11px; color: var(--accent); font-weight: 700; flex-shrink: 0; width: 18px; }
+
+/* ── PENALTY SCREEN ── */
+.penalty-header { padding: 52px 16px 0; }
+.penalty-header .badge-big { display: inline-block; background: var(--red-bg); border: 1px solid var(--red-border); color: var(--red); font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
+.penalty-header h1 { font-family: var(--mono); font-size: 20px; font-weight: 700; line-height: 1.3; }
+
+/* ── PAYMENT SCREEN ── */
+.payment-hero { padding: 52px 16px 20px; }
+.payment-hero .badge-big { display: inline-block; font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; margin-bottom: 10px; }
+.payment-hero h1 { font-family: var(--mono); font-size: 22px; font-weight: 700; line-height: 1.3; }
+.payment-hero p { font-size: 13px; color: var(--text2); margin-top: 8px; line-height: 1.6; }
+.price-display { text-align: center; padding: 20px 0; }
+.price-display .amount { font-family: var(--mono); font-size: 48px; font-weight: 700; color: var(--accent); letter-spacing: -2px; }
+.price-display .period { font-family: var(--mono); font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+/* ── LOADING OVERLAY ── */
+.loading-overlay { position: fixed; inset: 0; background: rgba(13,13,13,0.85); display: none; align-items: center; justify-content: center; flex-direction: column; gap: 16px; z-index: 9999; }
+.loading-overlay.show { display: flex; }
+.spinner { width: 32px; height: 32px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-overlay p { font-family: var(--mono); font-size: 12px; color: var(--text2); }
+
+div::-webkit-scrollbar { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ══════════ PAYMENT: SUBSCRIPTION ══════════ -->
+<div id="s-payment-sub" class="screen">
+  <div class="payment-hero">
+    <div class="badge-big" style="background:var(--green-bg);color:var(--accent);border:1px solid rgba(200,241,53,0.2);">MEMBERSHIP</div>
+    <h1>Forfitに<br>参加する</h1>
+    <p>月額サブスクリプションで、コミットメントを始めましょう。</p>
+  </div>
+  <div class="screen-inner">
+    <div class="card success">
+      <div class="price-display">
+        <div class="amount">¥500</div>
+        <div class="period">/ 月（税込）</div>
+      </div>
+      <div style="border-top:1px solid var(--border);padding-top:14px;">
+        <div class="rule-item"><div class="rule-num">✓</div><div>週次目標のGPSチェックイン</div></div>
+        <div class="rule-item"><div class="rule-num">✓</div><div>ストリーク・履歴の記録</div></div>
+        <div class="rule-item"><div class="rule-num">✓</div><div>コミュニティフィード閲覧</div></div>
+        <div class="rule-item"><div class="rule-num">✓</div><div>未達成時のペナルティ管理</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">ご注意</div>
+      <div style="font-size:12px;color:var(--text2);line-height:1.7;">サブスクリプションはいつでもキャンセル可能です。未達成時の強制退会後に再入会する場合は、別途<strong style="color:var(--amber);">再入会費 ¥1,000</strong>がかかります。</div>
+    </div>
+
+    <button class="btn btn-accent" id="subscribe-btn" onclick="startSubscription()">
+      月額 ¥500 で始める →
+    </button>
+    <div style="text-align:center;margin-top:10px;">
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono);">Stripe による安全な決済</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ PAYMENT: REJOIN ══════════ -->
+<div id="s-payment-rejoin" class="screen">
+  <div class="payment-hero">
+    <div class="badge-big" style="background:var(--amber-bg);color:var(--amber);border:1px solid rgba(255,184,0,0.2);">REJOIN</div>
+    <h1>再入会</h1>
+    <p>アカウントが削除されました。再入会するには再入会費の支払いが必要です。</p>
+  </div>
+  <div class="screen-inner">
+    <div class="card warn">
+      <div class="price-display">
+        <div class="amount" style="color:var(--amber);">¥1,000</div>
+        <div class="period">再入会費（一回限り）</div>
+      </div>
+      <div style="border-top:1px solid rgba(255,184,0,0.2);padding-top:14px;font-size:12px;color:rgba(255,184,0,0.7);line-height:1.7;">
+        この支払いにより、新しいアカウントで再スタートできます。これまでの記録（ストリーク・履歴）は復元されません。
+      </div>
+    </div>
+
+    <button class="btn btn-accent" id="rejoin-pay-btn" onclick="startRejoinPayment()" style="background:var(--amber);color:#0D0D0D;">
+      ¥1,000 を支払って再入会 →
+    </button>
+    <div style="text-align:center;margin-top:10px;">
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono);">Stripe による安全な決済</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ SETUP ══════════ -->
+<div id="s-setup" class="screen">
+  <div class="setup-hero">
+    <div class="logo">
+      <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#0D0D0D" stroke-width="2.5" stroke-linecap="round"><path d="M6 4v16M18 4v16M6 12h12M3 6h3M18 6h3M3 18h3M18 18h3"/></svg>
+    </div>
+    <h1>Forfit</h1>
+    <p>達成か、証明か、退会か。</p>
+  </div>
+
+  <div class="screen-inner">
+    <div id="rejoin-zone"></div>
+
+    <div class="card">
+      <div class="lbl">週の目標回数</div>
+      <div class="freq-grid">
+        <div class="fq" onclick="setFreq(1)">1回</div>
+        <div class="fq sel" onclick="setFreq(2)">2回</div>
+        <div class="fq" onclick="setFreq(3)">3回</div>
+        <div class="fq" onclick="setFreq(4)">4回+</div>
+      </div>
+      <div class="lbl">未達成時の寄付先</div>
+      <div class="tag-wrap">
+        <div class="tag sel" onclick="setOrg(this,'国境なき医師団')">国境なき医師団</div>
+        <div class="tag" onclick="setOrg(this,'ユニセフ')">ユニセフ</div>
+        <div class="tag" onclick="setOrg(this,'WWF')">WWF</div>
+        <div class="tag" onclick="setOrg(this,'日本赤十字社')">日本赤十字社</div>
+        <div class="tag" onclick="setOrg(this,'その他')">その他</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">ルール</div>
+      <div class="rule-box">
+        <div class="rule-item"><div class="rule-num">01</div><div>週の目標を達成するとストリークが継続される</div></div>
+        <div class="rule-item"><div class="rule-num">02</div><div>未達成の場合、48時間以内に選んだ団体への寄付レシートを提出</div></div>
+        <div class="rule-item"><div class="rule-num">03</div><div>提出できない場合は強制退会。記録はすべて削除される</div></div>
+        <div class="rule-item"><div class="rule-num">04</div><div>再入会は1週間後から。ただし再入会費 <strong style="color:var(--accent);">¥1,000</strong> が発生する</div></div>
+      </div>
+    </div>
+
+    <button class="btn btn-accent" style="margin-top:8px;" onclick="goMain()">同意してはじめる →</button>
+  </div>
+</div>
+
+<!-- ══════════ MAIN ══════════ -->
+<div id="s-main" class="screen">
+  <div class="topbar">
+    <div>
+      <div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-bottom:2px;" id="week-label">WEEK 01</div>
+      <h1 id="main-title">今週の記録</h1>
+    </div>
+    <div style="text-align:right;">
+      <div style="font-size:22px;font-family:var(--mono);font-weight:700;color:var(--accent);" id="streak-num">0</div>
+      <div style="font-size:10px;color:var(--text3);font-family:var(--mono);">週連続</div>
+    </div>
+  </div>
+
+  <div class="screen-inner">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <div class="lbl" style="margin:0;">進捗</div>
+        <div style="font-size:12px;color:var(--text2);font-family:var(--mono);" id="prog-text">0/2</div>
+      </div>
+      <div class="prog-wrap"><div class="prog-fill" id="prog-bar" style="width:0%"></div></div>
+      <div class="week-grid" id="week-grid"></div>
+
+      <div class="ci-area">
+        <div class="ci-ring" id="ci-btn" onclick="doCheckin()">
+          <svg id="ci-icon" viewBox="0 0 24 24" fill="none" stroke="var(--text2)" stroke-width="1.5" stroke-linecap="round"><path d="M6 4v16M18 4v16M6 12h12M3 6h3M18 6h3M3 18h3M18 18h3"/></svg>
+        </div>
+        <div class="ci-label" id="ci-label">チェックイン</div>
+        <div class="ci-sub" id="ci-sub">GPS確認後に記録されます</div>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat"><div class="n" id="st-streak">0</div><div class="l">週連続達成</div></div>
+      <div class="stat"><div class="n" id="st-total">0</div><div class="l">総チェックイン</div></div>
+    </div>
+
+    <!-- サブスクステータス -->
+    <div class="card" id="sub-status-card" style="display:none;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div>
+          <div class="lbl" style="margin-bottom:2px;">サブスクリプション</div>
+          <div style="font-size:13px;font-weight:700;color:var(--accent);font-family:var(--mono);">月額 ¥500 — アクティブ</div>
+        </div>
+        <div style="font-size:20px;">✓</div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <button class="nb active" onclick="tab('main')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>ホーム</button>
+    <button class="nb" onclick="tab('feed')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>みんな</button>
+    <button class="nb" onclick="tab('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>履歴</button>
+  </nav>
+</div>
+
+<!-- ══════════ PENALTY ══════════ -->
+<div id="s-penalty" class="screen">
+  <div class="penalty-header">
+    <div class="badge-big">PENALTY</div>
+    <h1>証明が<br>必要です</h1>
+    <div style="font-size:13px;color:var(--text2);margin-top:8px;line-height:1.6;">今週の目標を達成できませんでした。<br>48時間以内に寄付レシートを提出してください。</div>
+  </div>
+
+  <div class="screen-inner" style="margin-top:16px;">
+    <div class="card danger">
+      <div class="lbl">残り時間</div>
+      <div class="countdown" id="countdown">48:00:00</div>
+      <div style="font-size:11px;color:var(--red);text-align:center;opacity:0.7;">期限を過ぎると強制退会 + 再入会費 ¥1,000</div>
+    </div>
+
+    <div class="card">
+      <div class="lbl">寄付先</div>
+      <div style="font-size:16px;font-weight:700;font-family:var(--mono);color:var(--text);margin-bottom:14px;" id="penalty-org">国境なき医師団</div>
+      <div class="lbl">レシートを提出</div>
+      <div class="upload-area" id="upload-area" onclick="doUpload()">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.5" stroke-linecap="round" style="display:block;margin:0 auto;"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p id="upload-text">タップしてレシートを選択</p>
+      </div>
+      <button class="btn btn-accent" id="submit-btn" onclick="submitProof()" disabled style="margin-top:8px;">証明を提出する →</button>
+    </div>
+
+    <div class="card warn">
+      <div class="lbl">提出しない場合</div>
+      <div style="font-size:12px;color:rgba(255,184,0,0.8);line-height:1.7;">アカウントが削除されます。再登録は1週間後から可能ですが、すべての記録（ストリーク・履歴）は復元できません。また<strong style="color:var(--amber);">再入会費 ¥1,000</strong> が発生します。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ FEED ══════════ -->
+<div id="s-feed" class="screen">
+  <div class="topbar"><h1>みんなの活動</h1></div>
+  <div class="screen-inner">
+    <div class="card" id="feed-list"></div>
+  </div>
+  <nav class="nav">
+    <button class="nb" onclick="tab('main')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>ホーム</button>
+    <button class="nb active" onclick="tab('feed')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>みんな</button>
+    <button class="nb" onclick="tab('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>履歴</button>
+  </nav>
+</div>
+
+<!-- ══════════ HISTORY ══════════ -->
+<div id="s-history" class="screen">
+  <div class="topbar"><h1>履歴</h1></div>
+  <div class="screen-inner">
+    <div class="card" id="history-list">
+      <div style="text-align:center;color:var(--text3);font-size:13px;font-family:var(--mono);padding:2rem 0;">NO RECORDS YET</div>
+    </div>
+  </div>
+  <nav class="nav">
+    <button class="nb" onclick="tab('main')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>ホーム</button>
+    <button class="nb" onclick="tab('feed')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>みんな</button>
+    <button class="nb active" onclick="tab('history')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>履歴</button>
+  </nav>
+</div>
+
+</div><!-- /#app -->
+
+<div class="toast" id="toast"></div>
+
+<!-- ローディングオーバーレイ -->
+<div class="loading-overlay" id="loading-overlay">
+  <div class="spinner"></div>
+  <p id="loading-text">決済ページに移動中...</p>
+</div>
+
+<script>
+// ─────────────────────────────────────────────
+// STATE
+// ─────────────────────────────────────────────
+const DAYS = ['月','火','水','木','金','土','日'];
+const AVATARS = [
+  {i:'TK',bg:'#1a2a1a',c:'#C8F135'},
+  {i:'SM',bg:'#1a1a2a',c:'#8888FF'},
+  {i:'YN',bg:'#2a1a1a',c:'#FF8888'},
+  {i:'AK',bg:'#2a1a2a',c:'#FF88FF'},
+  {i:'RO',bg:'#2a2a1a',c:'#FFCC44'},
+];
+const FEED_DATA = [
+  {av:0,name:'田中 健太',text:'今週3回達成！',badge:'ok',badgeText:'3週連続',org:null,time:'2分前'},
+  {av:1,name:'鈴木 麻衣',text:'未達成につき国境なき医師団に¥1,000寄付しました。',badge:'warn',badgeText:'証明済',org:'国境なき医師団',time:'1時間前'},
+  {av:2,name:'山本 直樹',text:'今週2回チェックイン完了！',badge:'ok',badgeText:'達成',org:null,time:'3時間前'},
+  {av:3,name:'浅野 香織',text:'WWFに¥500寄付。来週こそ頑張る。',badge:'warn',badgeText:'証明済',org:'WWF',time:'昨日'},
+  {av:4,name:'大西 龍',text:'証明期限切れで退会 → 再入会費¥1,000払って復帰しました',badge:'dead',badgeText:'強制退会',org:null,time:'3日前'},
+];
+
+let S = JSON.parse(localStorage.getItem('forfit') || 'null') || {
+  freq:2, org:'国境なき医師団', checkins:[], streak:0, totalCI:0,
+  weekNum:1, history:[], uploaded:false, isRejoin:false,
+  subscribed: false,  // Stripe決済完了フラグ
+  rejoinPaid: false,  // 再入会費決済完了フラグ
+};
+let cdTimer = null;
+
+function save(){ localStorage.setItem('forfit', JSON.stringify(S)); }
+
+// ─────────────────────────────────────────────
+// URLパラメータ処理（Stripe決済後のリダイレクト）
+// ─────────────────────────────────────────────
+function handleUrlParams(){
+  const params = new URLSearchParams(window.location.search);
+  const result = params.get('result');
+  const sessionId = params.get('session_id');
+
+  if(result === 'subscribed' && sessionId){
+    S.subscribed = true;
+    save();
+    // URLをきれいにする
+    window.history.replaceState({}, '', '/');
+    toast('サブスクリプション登録完了！');
+    show('s-setup');
+    return true;
+  }
+  if(result === 'rejoin_paid' && sessionId){
+    S.subscribed = true;
+    S.rejoinPaid = true;
+    S.isRejoin = false;
+    save();
+    window.history.replaceState({}, '', '/');
+    toast('再入会完了！新しいスタートです');
+    show('s-setup');
+    return true;
+  }
+  if(result === 'cancelled'){
+    window.history.replaceState({}, '', '/');
+    toast('決済がキャンセルされました');
+  }
+  return false;
+}
+
+// ─────────────────────────────────────────────
+// 画面初期化
+// ─────────────────────────────────────────────
+function init(){
+  const handled = handleUrlParams();
+  if(handled) return;
+
+  // 強制退会フラグが立っていたら再入会フロー
+  if(S.forceQuit){
+    S.forceQuit = false;
+    save();
+    show('s-payment-rejoin');
+    return;
+  }
+
+  // サブスク未加入 → 決済画面
+  if(!S.subscribed){
+    show('s-payment-sub');
+    return;
+  }
+
+  // 通常起動
+  show('s-setup');
+  renderGrid(); updateMain(); renderFeed(); updateHistory();
+}
+
+// ─────────────────────────────────────────────
+// STRIPE 決済
+// ─────────────────────────────────────────────
+async function startSubscription(){
+  const btn = document.getElementById('subscribe-btn');
+  btn.classList.add('btn-loading');
+  btn.textContent = '処理中...';
+  showLoading('決済ページに移動中...');
+
+  try {
+    const res = await fetch('/api/create-checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'subscription' })
+    });
+    const data = await res.json();
+    if(data.url){
+      window.location.href = data.url;
+    } else {
+      throw new Error(data.error || '不明なエラー');
+    }
+  } catch(e){
+    hideLoading();
+    btn.classList.remove('btn-loading');
+    btn.textContent = '月額 ¥500 で始める →';
+    toast('エラー: ' + e.message);
+  }
+}
+
+async function startRejoinPayment(){
+  const btn = document.getElementById('rejoin-pay-btn');
+  btn.classList.add('btn-loading');
+  btn.textContent = '処理中...';
+  showLoading('決済ページに移動中...');
+
+  try {
+    const res = await fetch('/api/create-checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'rejoin' })
+    });
+    const data = await res.json();
+    if(data.url){
+      window.location.href = data.url;
+    } else {
+      throw new Error(data.error || '不明なエラー');
+    }
+  } catch(e){
+    hideLoading();
+    btn.classList.remove('btn-loading');
+    btn.textContent = '¥1,000 を支払って再入会 →';
+    toast('エラー: ' + e.message);
+  }
+}
+
+function showLoading(msg){
+  document.getElementById('loading-text').textContent = msg || '処理中...';
+  document.getElementById('loading-overlay').classList.add('show');
+}
+function hideLoading(){
+  document.getElementById('loading-overlay').classList.remove('show');
+}
+
+// ─────────────────────────────────────────────
+// 画面遷移・UI
+// ─────────────────────────────────────────────
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goMain(){
+  save();
+  show('s-main');
+  renderGrid(); updateMain(); renderFeed();
+  // サブスクステータス表示
+  if(S.subscribed){
+    document.getElementById('sub-status-card').style.display = 'block';
+  }
+}
+
+function renderGrid(){
+  const g = document.getElementById('week-grid'); g.innerHTML = '';
+  const today = new Date().getDay(); const tidx = today===0?6:today-1;
+  DAYS.forEach((d,i) => {
+    const c = document.createElement('div'); c.className = 'dc';
+    if(S.checkins.includes(i)) c.classList.add('ok');
+    else if(i===tidx) c.classList.add('today');
+    c.textContent = d; g.appendChild(c);
+  });
+}
+
+function updateMain(){
+  const pct = Math.min(100, Math.round(S.checkins.length / S.freq * 100));
+  document.getElementById('prog-bar').style.width = pct + '%';
+  document.getElementById('prog-text').textContent = S.checkins.length + '/' + S.freq;
+  document.getElementById('week-label').textContent = 'WEEK ' + String(S.weekNum).padStart(2,'0');
+  document.getElementById('streak-num').textContent = S.streak;
+  document.getElementById('st-streak').textContent = S.streak;
+  document.getElementById('st-total').textContent = S.totalCI;
+}
+
+function doCheckin(){
+  const today = new Date().getDay(); const idx = today===0?6:today-1;
+  if(S.checkins.includes(idx)){ toast('今日はすでに記録済みです'); return; }
+  S.checkins.push(idx); S.totalCI++;
+  const btn = document.getElementById('ci-btn');
+  btn.classList.add('done');
+  document.getElementById('ci-icon').innerHTML = '<polyline points="20 6 9 17 4 12" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" fill="none"/>';
+  document.getElementById('ci-label').textContent = '完了！';
+  document.getElementById('ci-sub').textContent = '今日もよく頑張りました';
+  save(); renderGrid(); updateMain();
+  toast('チェックイン記録しました！');
+  if(S.checkins.length >= S.freq){
+    setTimeout(() => { toast('🎉 今週の目標達成！'); completeWeek(true); }, 1400);
+  }
+}
+
+function completeWeek(achieved){
+  S.history.unshift({ week: S.weekNum, achieved, checkins: S.checkins.length, freq: S.freq, org: S.org });
+  if(achieved) S.streak++; else { S.streak = 0; }
+  S.checkins = []; S.weekNum++; save();
+  const btn = document.getElementById('ci-btn');
+  btn.classList.remove('done');
+  document.getElementById('ci-icon').innerHTML = '<path d="M6 4v16M18 4v16M6 12h12M3 6h3M18 6h3M3 18h3M18 18h3" stroke="var(--text2)" stroke-width="1.5" stroke-linecap="round"/>';
+  document.getElementById('ci-label').textContent = 'チェックイン';
+  document.getElementById('ci-sub').textContent = 'GPS確認後に記録されます';
+  renderGrid(); updateMain(); updateHistory();
+  if(!achieved) showPenalty();
+}
+
+function showPenalty(){
+  document.getElementById('penalty-org').textContent = S.org;
+  S.uploaded = false; save();
+  document.getElementById('upload-area').className = 'upload-area';
+  document.getElementById('upload-text').textContent = 'タップしてレシートを選択';
+  document.getElementById('submit-btn').disabled = true;
+  show('s-penalty');
+  startCD(48 * 3600);
+}
+
+function startCD(secs){
+  if(cdTimer) clearInterval(cdTimer);
+  let s = secs;
+  const tick = () => {
+    const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+    const el = document.getElementById('countdown');
+    if(el) el.textContent = String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(sec).padStart(2,'0');
+    if(s <= 0){ clearInterval(cdTimer); forceQuit(); }
+    s--;
+  };
+  tick(); cdTimer = setInterval(tick, 1000);
+}
+
+function forceQuit(){
+  toast('期限切れ。アカウントを削除します。');
+  setTimeout(() => {
+    // データリセット
+    localStorage.removeItem('forfit');
+    S = { freq:2, org:'国境なき医師団', checkins:[], streak:0, totalCI:0,
+          weekNum:1, history:[], uploaded:false, isRejoin:true,
+          subscribed:false, rejoinPaid:false, forceQuit:false };
+    // 再入会決済画面へ
+    show('s-payment-rejoin');
+  }, 2000);
+}
+
+function doUpload(){
+  S.uploaded = true; save();
+  document.getElementById('upload-area').className = 'upload-area done';
+  document.getElementById('upload-text').textContent = 'レシートをアップロード済み ✓';
+  document.getElementById('submit-btn').disabled = false;
+  toast('レシートを確認しました');
+}
+
+function submitProof(){
+  if(!S.uploaded) return;
+  if(cdTimer) clearInterval(cdTimer);
+  toast('証明を提出しました。来週も頑張りましょう！');
+  setTimeout(() => { show('s-main'); renderGrid(); updateMain(); }, 1200);
+}
+
+function renderFeed(){
+  document.getElementById('feed-list').innerHTML = FEED_DATA.map((f) => {
+    const av = AVATARS[f.av];
+    return `<div class="feed-item">
+      <div class="avatar" style="background:${av.bg};color:${av.c};">${av.i}</div>
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:2px;">
+          <span class="feed-name">${f.name}</span>
+          <span class="badge b-${f.badge}">${f.badgeText}</span>
+        </div>
+        <div class="feed-text">${f.text}</div>
+        ${f.org ? `<div class="feed-org">→ ${f.org}</div>` : ''}
+        <div class="feed-time">${f.time}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateHistory(){
+  const el = document.getElementById('history-list');
+  if(!S.history.length){ el.innerHTML = '<div style="text-align:center;color:var(--text3);font-size:13px;font-family:var(--mono);padding:2rem 0;">NO RECORDS YET</div>'; return; }
+  el.innerHTML = S.history.map(h => `
+    <div class="hist-item">
+      <div>
+        <div style="font-size:13px;font-weight:700;font-family:var(--mono);">WEEK ${String(h.week).padStart(2,'0')}</div>
+        <div style="font-size:11px;color:var(--text3);font-family:var(--mono);margin-top:2px;">${h.checkins}/${h.freq} SESSIONS</div>
+      </div>
+      <span class="badge ${h.achieved?'b-ok':'b-warn'}">${h.achieved?'DONE':'証明済'}</span>
+    </div>
+  `).join('');
+}
+
+function tab(name){
+  // nav ボタンのハイライト
+  document.querySelectorAll('.nb').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+
+  if(name==='main'){ show('s-main'); renderGrid(); updateMain(); }
+  else if(name==='feed'){ show('s-feed'); renderFeed(); }
+  else if(name==='history'){ show('s-history'); updateHistory(); }
+}
+
+function toast(msg){
+  const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function setFreq(n){
+  S.freq = n;
+  document.querySelectorAll('.fq').forEach((b,i) => b.classList.toggle('sel', i===n-1));
+}
+function setOrg(el, name){
+  S.org = name;
+  document.querySelectorAll('.tag').forEach(t => t.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+
+// 起動
+init();
+</script>
+</body>
+</html>
